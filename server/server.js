@@ -2,8 +2,11 @@
 import express from 'express';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
+import bcrypt from 'bcryptjs';
+import session from 'express-session';
+import { canPerform } from './permissions.js';
 
-// Load settings from the .env file
+// Load environment settings
 dotenv.config();
 
 // Create the Express application
@@ -12,10 +15,18 @@ const app = express();
 // Set the server port
 const PORT = process.env.PORT || 4000;
 
-// Allow the server to receive JSON data
+// Check the session secret
+if (!process.env.SESSION_SECRET ||
+    process.env.SESSION_SECRET.length < 32 ||
+    process.env.SESSION_SECRET.startsWith('REPLACE_') ||
+    process.env.SESSION_SECRET.startsWith('PASTE_')) {
+    throw new Error('Please set a valid SESSION_SECRET in .env');
+}
+
+// Allow Express to receive JSON data
 app.use(express.json());
 
-// Create the MySQL database connection pool
+// Create the database connection pool
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
@@ -24,6 +35,50 @@ const pool = mysql.createPool({
     database: process.env.DB_NAME
 });
 
+// Configure user sessions
+app.use(session({
+    name: 'learningportal.sid',
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 2 * 60 * 60 * 1000
+    }
+}));
+
+// Check whether a user is logged in
+function requireLogin(req, res, next) {
+    if (!req.session.user) {
+        return res.status(401).json({
+            message: 'Please log in first'
+        });
+    }
+
+    next();
+}
+
+// Check whether a user has permission
+function requireAction(action) {
+    return (req, res, next) => {
+        if (!req.session.user) {
+            return res.status(401).json({
+                message: 'Please log in first'
+            });
+        }
+
+        if (!canPerform(req.session.user.role, action)) {
+            return res.status(403).json({
+                message: 'Permission denied'
+            });
+        }
+
+        next();
+    };
+}
+
 // Test the Express server
 app.get('/api/health', (req, res) => {
     res.json({
@@ -31,29 +86,135 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Test the MySQL database connection
+// Test the database connection
 app.get('/api/database-test', async (req, res) => {
     try {
-        // Count the articles in the database
         const [rows] = await pool.query(
             'SELECT COUNT(*) AS total_articles FROM articles'
         );
 
-        // Return the database result
         res.json({
             message: 'Database connected successfully',
             total_articles: rows[0].total_articles
         });
 
     } catch (error) {
-        // Display the error in the server terminal
         console.log(error.message);
 
-        // Return a simple error message
         res.status(500).json({
             message: 'Database connection failed'
         });
     }
+});
+
+// Login API
+app.post('/api/login', async (req, res) => {
+    try {
+        // Retrieve email and password from the request
+        const { email, password } = req.body || {};
+
+        // Check that both fields contain valid input
+        if (typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() || !password) {
+            return res.status(400).json({
+                message: 'Email and password are required'
+            });
+        }
+
+        // Find the user and their assigned role
+        const [rows] = await pool.execute(`
+            SELECT users.user_id,
+                   users.username,
+                   users.email,
+                   users.password_hash,
+                   roles.role_name
+            FROM users
+            JOIN roles
+            ON users.role_id = roles.role_id
+            WHERE users.email = ?
+        `, [email.trim()]);
+
+        // Check whether the account exists
+        if (rows.length === 0) {
+            return res.status(401).json({
+                message: 'Incorrect email or password'
+            });
+        }
+
+        const user = rows[0];
+
+        // Compare the password with the stored hash
+        const validPassword = await bcrypt.compare(
+            password,
+            user.password_hash
+        );
+
+        if (!validPassword) {
+            return res.status(401).json({
+                message: 'Incorrect email or password'
+            });
+        }
+
+        // Create a new session after successful login
+        await new Promise((resolve, reject) => {
+            req.session.regenerate(error => {
+                if (error) {
+                    reject(error);
+                } else {
+                    resolve();
+                }
+            });
+        });
+
+        // Store user information in the session
+        req.session.user = {
+            user_id: user.user_id,
+            username: user.username,
+            email: user.email,
+            role: user.role_name
+        };
+
+        // Return the logged-in user's information
+        res.json({
+            message: 'Login successful',
+            user: req.session.user
+        });
+
+    } catch (error) {
+        console.log(error.message);
+
+        res.status(500).json({
+            message: 'Login failed'
+        });
+    }
+});
+
+// Display the currently logged-in user
+app.get('/api/me', (req, res) => {
+    res.json({
+        user: req.session.user || null
+    });
+});
+
+// Logout API
+app.post('/api/logout', (req, res) => {
+
+    // Remove the user's session
+    req.session.destroy(error => {
+        if (error) {
+            return res.status(500).json({
+                message: 'Logout failed'
+            });
+        }
+
+        // Remove the session cookie
+        res.clearCookie('learningportal.sid');
+
+        res.json({
+            message: 'Logout successful'
+        });
+    });
 });
 
 // Start the Express server
