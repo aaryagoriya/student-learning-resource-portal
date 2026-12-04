@@ -1,5 +1,10 @@
 // Display a single article
-function ArticleCard({ article, onView }) {
+function ArticleCard({ article, onView, onEdit, user }) {
+
+    // Check whether the user can edit articles
+    const canEdit =
+        user.role === 'Tutor' ||
+        user.role === 'Administrator';
 
     return (
         <div className="article-card">
@@ -14,12 +19,28 @@ function ArticleCard({ article, onView }) {
                 Article Type: {article.type_name}
             </p>
 
-            <button
-                className="primary-button"
-                onClick={() => onView(article.article_id)}
-            >
-                View Article
-            </button>
+            <div className="article-buttons">
+
+                <button
+                    className="primary-button"
+                    onClick={() => onView(article.article_id)}
+                >
+                    View Article
+                </button>
+
+                {/* Only tutors and administrators can edit */}
+                {canEdit && (
+
+                    <button
+                        className="edit-button"
+                        onClick={() => onEdit(article.article_id)}
+                    >
+                        Edit
+                    </button>
+
+                )}
+
+            </div>
 
         </div>
     );

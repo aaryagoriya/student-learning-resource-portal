@@ -5,32 +5,47 @@ import SearchBar from './SearchBar';
 import CategoryFilter from './CategoryFilter';
 import ArticleCard from './ArticleCard';
 import ArticleDetails from './ArticleDetails';
+import ArticleForm from './ArticleForm';
 
 // Main article browsing component
-function ArticleList() {
+function ArticleList({ user }) {
 
     // Store articles and categories
     const [articles, setArticles] = useState([]);
     const [categories, setCategories] = useState([]);
 
-    // Store search and filter values
+    // Search and filter values
     const [search, setSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('');
 
-    // Store the selected article
+    // Selected article
     const [selectedArticle, setSelectedArticle] = useState(null);
 
-    // Store loading and error messages
+    // Add and edit form information
+    const [showForm, setShowForm] = useState(false);
+    const [editingArticle, setEditingArticle] = useState(null);
+
+    // Reload articles after saving
+    const [refresh, setRefresh] = useState(0);
+
+    // Loading and messages
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [categoryError, setCategoryError] = useState('');
+    const [success, setSuccess] = useState('');
 
-    // Load categories when the component opens
+    // Check user permissions
+    const canEdit =
+        user.role === 'Tutor' ||
+        user.role === 'Administrator';
+
+    // Load categories
     useEffect(() => {
 
         async function loadCategories() {
 
             try {
+
                 const data = await apiRequest('/api/categories');
 
                 setCategories(data);
@@ -45,7 +60,7 @@ function ArticleList() {
 
     }, []);
 
-    // Load articles whenever search or category changes
+    // Load articles when search, category or refresh changes
     useEffect(() => {
 
         let active = true;
@@ -57,14 +72,12 @@ function ArticleList() {
 
             try {
 
-                // Create the search and filter API URL
                 const url =
                     '/api/articles?search=' +
                     encodeURIComponent(search) +
                     '&category_id=' +
                     encodeURIComponent(selectedCategory);
 
-                // Retrieve matching articles
                 const data = await apiRequest(url);
 
                 if (active) {
@@ -87,19 +100,18 @@ function ArticleList() {
 
         loadArticles();
 
-        // Ignore old requests when the search changes
         return () => {
             active = false;
         };
 
-    }, [search, selectedCategory]);
+    }, [search, selectedCategory, refresh]);
 
-    // Open the selected article
+    // View an article
     function handleView(articleId) {
         setSelectedArticle(articleId);
     }
 
-    // Return to the article list
+    // Return to article list
     function handleBack() {
         setSelectedArticle(null);
     }
@@ -110,10 +122,56 @@ function ArticleList() {
         setSelectedCategory('');
     }
 
+    // Open the form to add a new article
+    function handleAdd() {
+
+        setEditingArticle(null);
+        setShowForm(true);
+        setSuccess('');
+    }
+
+    // Open the form to edit an existing article
+    function handleEdit(articleId) {
+
+        setEditingArticle(articleId);
+        setShowForm(true);
+        setSuccess('');
+    }
+
+    // Return to the list after saving
+    function handleSave(message) {
+
+        setShowForm(false);
+        setEditingArticle(null);
+
+        setSuccess(message);
+
+        // Clear filters and reload the latest articles
+        setSearch('');
+        setSelectedCategory('');
+        setRefresh(previous => previous + 1);
+    }
+
+    // Close form without saving
+    function handleCancel() {
+
+        setShowForm(false);
+        setEditingArticle(null);
+    }
+
     return (
         <div className="article-section">
 
-            {selectedArticle !== null ? (
+            {showForm && canEdit ? (
+
+                <ArticleForm
+                    key={editingArticle ?? 'new'}
+                    articleId={editingArticle}
+                    onSave={handleSave}
+                    onCancel={handleCancel}
+                />
+
+            ) : selectedArticle !== null ? (
 
                 <ArticleDetails
                     key={selectedArticle}
@@ -126,6 +184,31 @@ function ArticleList() {
                 <div>
 
                     <h2>Browse Educational Articles</h2>
+
+                    {/* Display Add button for authorised users */}
+                    {canEdit && (
+
+                        <div className="management-actions">
+
+                            <button
+                                className="add-button"
+                                onClick={handleAdd}
+                            >
+                                + Add New Article
+                            </button>
+
+                        </div>
+
+                    )}
+
+                    {/* Display successful operation message */}
+                    {success && (
+
+                        <p className="success-message">
+                            {success}
+                        </p>
+
+                    )}
 
                     <div className="article-filters">
 
@@ -156,7 +239,9 @@ function ArticleList() {
                     )}
 
                     {error && (
-                        <p className="error-message">{error}</p>
+                        <p className="error-message">
+                            {error}
+                        </p>
                     )}
 
                     {loading ? (
@@ -179,12 +264,14 @@ function ArticleList() {
 
                                 <div className="article-grid">
 
-                                    {articles.map((article) => (
+                                    {articles.map(article => (
 
                                         <ArticleCard
                                             key={article.article_id}
                                             article={article}
+                                            user={user}
                                             onView={handleView}
+                                            onEdit={handleEdit}
                                         />
 
                                     ))}
