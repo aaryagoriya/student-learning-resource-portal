@@ -1,0 +1,17 @@
+# Node.js installed packages
+node_modules/
+
+# Private database connection settings
+.env
+.env.local
+
+# React build files
+dist/
+build/
+
+# Log files
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
