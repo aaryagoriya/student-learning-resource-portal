@@ -1,155 +1,208 @@
 import { useState, useEffect } from 'react';
-import Header from './components/Header';
-import Footer from './components/Footer';
-import Login from './components/Login';
-import { apiRequest } from './api/api';
-import './App.css';
+import { apiRequest } from '../api/api';
 
-// Main application component
-function App() {
+import SearchBar from './SearchBar';
+import CategoryFilter from './CategoryFilter';
+import ArticleCard from './ArticleCard';
+import ArticleDetails from './ArticleDetails';
 
-    // Store current user information
-    const [user, setUser] = useState(null);
+// Main article browsing component
+function ArticleList() {
 
-    // Store loading and error status
+    // Store articles and categories
+    const [articles, setArticles] = useState([]);
+    const [categories, setCategories] = useState([]);
+
+    // Store search and filter values
+    const [search, setSearch] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState('');
+
+    // Store the selected article
+    const [selectedArticle, setSelectedArticle] = useState(null);
+
+    // Store loading and error messages
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [categoryError, setCategoryError] = useState('');
 
-    // Check whether a user is already logged in
+    // Load categories when the component opens
     useEffect(() => {
 
-        async function checkSession() {
+        async function loadCategories() {
 
             try {
-                const data = await apiRequest('/api/me');
+                const data = await apiRequest('/api/categories');
 
-                setUser(data.user);
+                setCategories(data);
 
             } catch (error) {
 
-                setError(error.message);
-
-            } finally {
-
-                setLoading(false);
+                setCategoryError(error.message);
             }
         }
 
-        checkSession();
+        loadCategories();
 
     }, []);
 
-    // Handle successful login
-    function handleLogin(loggedInUser) {
+    // Load articles whenever search or category changes
+    useEffect(() => {
 
-        setUser(loggedInUser);
-        setError('');
-    }
+        let active = true;
 
-    // Handle user logout
-    async function handleLogout() {
+        async function loadArticles() {
 
-        try {
-            await apiRequest('/api/logout', {
-                method: 'POST'
-            });
-
-            setUser(null);
+            setLoading(true);
             setError('');
 
-        } catch (error) {
+            try {
 
-            setError(error.message);
+                // Create the search and filter API URL
+                const url =
+                    '/api/articles?search=' +
+                    encodeURIComponent(search) +
+                    '&category_id=' +
+                    encodeURIComponent(selectedCategory);
+
+                // Retrieve matching articles
+                const data = await apiRequest(url);
+
+                if (active) {
+                    setArticles(data);
+                }
+
+            } catch (error) {
+
+                if (active) {
+                    setError(error.message);
+                }
+
+            } finally {
+
+                if (active) {
+                    setLoading(false);
+                }
+            }
         }
+
+        loadArticles();
+
+        // Ignore old requests when the search changes
+        return () => {
+            active = false;
+        };
+
+    }, [search, selectedCategory]);
+
+    // Open the selected article
+    function handleView(articleId) {
+        setSelectedArticle(articleId);
+    }
+
+    // Return to the article list
+    function handleBack() {
+        setSelectedArticle(null);
+    }
+
+    // Clear search and category filters
+    function handleClear() {
+        setSearch('');
+        setSelectedCategory('');
     }
 
     return (
-        <div className="app">
+        <div className="article-section">
 
-            <Header
-                user={user}
-                onLogout={handleLogout}
-            />
+            {selectedArticle !== null ? (
 
-            <main className="main-content">
+                <ArticleDetails
+                    key={selectedArticle}
+                    articleId={selectedArticle}
+                    onBack={handleBack}
+                />
 
-                {error && (
-                    <p className="error-message">{error}</p>
-                )}
+            ) : (
 
-                {/* Check session before displaying the application */}
-                {loading ? (
+                <div>
 
-                    <p>Loading application...</p>
+                    <h2>Browse Educational Articles</h2>
 
-                ) : !user ? (
+                    <div className="article-filters">
 
-                    <Login onLogin={handleLogin} />
+                        <SearchBar
+                            search={search}
+                            onSearchChange={setSearch}
+                        />
 
-                ) : (
+                        <CategoryFilter
+                            categories={categories}
+                            selectedCategory={selectedCategory}
+                            onCategoryChange={setSelectedCategory}
+                        />
 
-                    <div>
-
-                        <h2>Welcome, {user.username}</h2>
-
-                        <p>
-                            You are logged in as {user.role}.
-                        </p>
-
-                        {/* Display subject categories */}
-                        <div className="categories">
-
-                            <div className="category-card">
-                                <h3>Arts</h3>
-                                <p>Explore artists and famous artworks.</p>
-                            </div>
-
-                            <div className="category-card">
-                                <h3>Mathematics</h3>
-                                <p>Learn mathematical concepts and theories.</p>
-                            </div>
-
-                            <div className="category-card">
-                                <h3>Technology</h3>
-                                <p>Discover technology and programming.</p>
-                            </div>
-
-                        </div>
-
-                        {/* Display available features by role */}
-                        <div className="access-panel">
-
-                            <h3>Your Available Features</h3>
-
-                            <p>Browse and search articles</p>
-
-                            {/* Tutor and Administrator permissions */}
-                            {(user.role === 'Tutor' ||
-                              user.role === 'Administrator') && (
-
-                                <p>Add and modify articles</p>
-
-                            )}
-
-                            {/* Administrator permission */}
-                            {user.role === 'Administrator' && (
-
-                                <p>Delete articles</p>
-
-                            )}
-
-                        </div>
+                        <button
+                            className="clear-button"
+                            onClick={handleClear}
+                        >
+                            Clear Filters
+                        </button>
 
                     </div>
 
-                )}
+                    {categoryError && (
+                        <p className="error-message">
+                            {categoryError}
+                        </p>
+                    )}
 
-            </main>
+                    {error && (
+                        <p className="error-message">{error}</p>
+                    )}
 
-            <Footer />
+                    {loading ? (
+
+                        <p>Loading articles...</p>
+
+                    ) : !error && (
+
+                        <div>
+
+                            <p className="article-count">
+                                Total Articles: {articles.length}
+                            </p>
+
+                            {articles.length === 0 ? (
+
+                                <p>No matching articles found.</p>
+
+                            ) : (
+
+                                <div className="article-grid">
+
+                                    {articles.map((article) => (
+
+                                        <ArticleCard
+                                            key={article.article_id}
+                                            article={article}
+                                            onView={handleView}
+                                        />
+
+                                    ))}
+
+                                </div>
+
+                            )}
+
+                        </div>
+
+                    )}
+
+                </div>
+
+            )}
 
         </div>
     );
 }
 
-export default App;
+export default ArticleList;

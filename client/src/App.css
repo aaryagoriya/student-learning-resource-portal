@@ -1,106 +1,154 @@
-/* Login section */
-.login-container {
+/* Main article section */
+.article-section {
+    max-width: 1200px;
+    margin: 30px auto;
+}
+
+.article-section h2 {
+    color: #17365d;
+}
+
+/* Search and filter area */
+.article-filters {
     display: flex;
     justify-content: center;
-    margin-top: 30px;
-}
-
-/* Login form */
-.login-form {
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
     background-color: white;
     border: 1px solid #dddddd;
-    border-radius: 10px;
-    padding: 30px;
-    width: 350px;
-    max-width: 90%;
-    box-sizing: border-box;
-    text-align: left;
+    border-radius: 8px;
+    padding: 20px;
 }
 
-.login-form h2 {
-    color: #17365d;
-    text-align: center;
-}
-
-.login-form p {
-    font-size: 14px;
-}
-
-/* Login labels */
-.login-form label {
+/* Search and category labels */
+.search-section label,
+.filter-section label {
     display: block;
-    margin-top: 20px;
-    margin-bottom: 8px;
+    text-align: left;
     font-weight: bold;
+    margin-bottom: 8px;
 }
 
-/* Login input fields */
-.login-form input {
-    width: 100%;
+/* Search input */
+.search-section input {
     padding: 12px;
+    width: 260px;
+    max-width: 100%;
     border: 1px solid #cccccc;
     border-radius: 5px;
     box-sizing: border-box;
 }
 
-/* Login button */
-.login-form button {
-    width: 100%;
-    margin-top: 25px;
+/* Category dropdown */
+.filter-section select {
     padding: 12px;
-    background-color: #17365d;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    font-size: 16px;
-}
-
-/* Login errors */
-.error-message {
-    color: #b91c1c;
-    background-color: #fee2e2;
-    padding: 10px;
+    width: 200px;
+    max-width: 100%;
+    border: 1px solid #cccccc;
     border-radius: 5px;
 }
 
-/* Logged-in user information */
-.user-info {
+/* Article cards layout */
+.article-grid {
     display: flex;
     justify-content: center;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 15px;
-    margin-top: 20px;
+    gap: 20px;
 }
 
-/* User role */
-.role-label {
-    background-color: #ffffff;
-    color: #17365d;
-    padding: 7px 12px;
-    border-radius: 5px;
-    font-weight: bold;
-}
-
-/* Logout button */
-.logout-button {
-    background-color: #b91c1c;
-    color: white;
-    border: none;
-    padding: 9px 18px;
-    border-radius: 5px;
-}
-
-/* Available features section */
-.access-panel {
+/* Individual article card */
+.article-card {
     background-color: white;
     border: 1px solid #dddddd;
     border-radius: 8px;
     padding: 20px;
-    max-width: 500px;
-    margin: 30px auto;
+    width: 300px;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: left;
 }
 
-.access-panel h3 {
+.article-card h3 {
     color: #17365d;
+    margin-top: 20px;
+}
+
+/* Category label */
+.category-label {
+    background-color: #e2e8f0;
+    color: #17365d;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+/* Main buttons */
+.primary-button {
+    background-color: #17365d;
+    color: white;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 5px;
+}
+
+/* Clear search and filter */
+.clear-button {
+    background-color: #64748b;
+    color: white;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 5px;
+}
+
+/* Article count */
+.article-count {
+    text-align: left;
+    font-weight: bold;
+    margin: 25px 0;
+}
+
+/* Complete article details */
+.article-details {
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    padding: 30px;
+    max-width: 900px;
+    margin: 20px auto;
+    text-align: left;
+}
+
+.article-details h2,
+.article-details h3 {
+    color: #17365d;
+}
+
+/* Article description */
+.article-description {
+    line-height: 1.8;
+    white-space: pre-wrap;
+}
+
+/* Mobile screen styling */
+@media screen and (max-width: 600px) {
+
+    .article-filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .search-section input,
+    .filter-section select {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .article-card {
+        width: 100%;
+    }
+
+    .article-details {
+        padding: 20px;
+    }
 }
