@@ -217,6 +217,75 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
+// Display all educational articles
+app.get('/api/articles', requireAction('browse'), async (req, res) => {
+    try {
+        // Retrieve articles with category and article type names
+        const [rows] = await pool.query(`
+            SELECT articles.article_id,
+                   articles.title,
+                   articles.category_id,
+                   articles.article_type_id,
+                   categories.category_name,
+                   article_types.type_name
+            FROM articles
+            JOIN categories
+            ON articles.category_id = categories.category_id
+            JOIN article_types
+            ON articles.article_type_id = article_types.article_type_id
+            ORDER BY articles.article_id
+        `);
+
+        // Return the articles to the application
+        res.json(rows);
+
+    } catch (error) {
+        console.log(error.message);
+
+        res.status(500).json({
+            message: 'Unable to retrieve articles'
+        });
+    }
+});
+// Delete an article - Administrator only
+app.delete('/api/articles/:id', requireAction('delete'), async (req, res) => {
+    try {
+        // Get the article ID from the request
+        const articleId = Number(req.params.id);
+
+        // Check whether the article ID is valid
+        if (!Number.isInteger(articleId) || articleId <= 0) {
+            return res.status(400).json({
+                message: 'Invalid article ID'
+            });
+        }
+
+        // Delete the selected article
+        const [result] = await pool.execute(
+            'DELETE FROM articles WHERE article_id = ?',
+            [articleId]
+        );
+
+        // Check whether the article exists
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                message: 'Article not found'
+            });
+        }
+
+        // Display a success message
+        res.json({
+            message: 'Article deleted successfully'
+        });
+
+    } catch (error) {
+        console.log(error.message);
+
+        res.status(500).json({
+            message: 'Unable to delete article'
+        });
+    }
+});
 // Start the Express server
 app.listen(PORT, 'localhost', () => {
     console.log(`Server running on http://localhost:${PORT}`);
