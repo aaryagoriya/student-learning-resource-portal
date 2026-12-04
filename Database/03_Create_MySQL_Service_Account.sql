@@ -6,11 +6,11 @@
 -- This is a MySQL account, not a Student, Tutor or Administrator login.
 
 CREATE USER IF NOT EXISTS 'learning_portal_app'@'localhost'
-    IDENTIFIED BY 'REPLACE_WITH_A_STRONG_MYSQL_PASSWORD';
+    IDENTIFIED BY 'TeamSeven@07';
 
 -- Set the selected password (resets it if the account already exists).
 ALTER USER 'learning_portal_app'@'localhost'
-    IDENTIFIED BY 'REPLACE_WITH_A_STRONG_MYSQL_PASSWORD';
+    IDENTIFIED BY 'TeamSeven@07';
 
 -- Allow the backend to read the database, including login information.
 GRANT SELECT ON data_management.*
