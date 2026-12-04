@@ -1,4 +1,198 @@
-/* Main article section */
+/* ===================================
+   1. MAIN APPLICATION LAYOUT
+=================================== */
+
+.app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.main-content {
+    flex: 1;
+    padding: 30px 20px;
+    text-align: center;
+}
+
+.main-content h2 {
+    color: #17365d;
+}
+
+/* ===================================
+   2. HEADER
+=================================== */
+
+.header {
+    background-color: #17365d;
+    color: white;
+    padding: 25px;
+    text-align: center;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 30px;
+}
+
+.header p {
+    margin: 12px 0;
+    font-size: 16px;
+}
+
+/* Logged-in user information */
+.user-info {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.role-label {
+    background-color: white;
+    color: #17365d;
+    padding: 7px 12px;
+    border-radius: 5px;
+    font-weight: bold;
+}
+
+.logout-button {
+    background-color: #b91c1c;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 14px;
+}
+
+.logout-button:hover {
+    background-color: #991b1b;
+}
+
+/* ===================================
+   3. FOOTER
+=================================== */
+
+.footer {
+    background-color: #17365d;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.footer p {
+    margin: 6px 0;
+    font-size: 14px;
+}
+
+/* ===================================
+   4. LOGIN PAGE
+=================================== */
+
+.login-container {
+    display: flex;
+    justify-content: center;
+    margin: 30px 0;
+}
+
+.login-form {
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    padding: 30px;
+    width: 380px;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    box-shadow: 0 3px 12px #0000000d;
+}
+
+.login-form h2 {
+    color: #17365d;
+    text-align: center;
+    margin-top: 0;
+    font-size: 26px;
+}
+
+.login-form p {
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.login-form label {
+    display: block;
+    margin-top: 20px;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.login-form input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+    font-size: 15px;
+}
+
+.login-form button {
+    width: 100%;
+    margin-top: 25px;
+    padding: 12px;
+    background-color: #17365d;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 16px;
+}
+
+.login-form button:hover {
+    background-color: #244c7d;
+}
+
+/* ===================================
+   5. CATEGORY CARDS
+=================================== */
+
+.categories {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 35px;
+}
+
+.category-card {
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    padding: 25px;
+    width: 250px;
+}
+
+.category-card h3 {
+    color: #17365d;
+}
+
+.access-panel {
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 500px;
+    margin: 30px auto;
+}
+
+.access-panel h3 {
+    color: #17365d;
+}
+
+/* ===================================
+   6. ARTICLE BROWSING PAGE
+=================================== */
+
 .article-section {
     max-width: 1200px;
     margin: 30px auto;
@@ -8,7 +202,16 @@
     color: #17365d;
 }
 
-/* Search and filter area */
+.article-count {
+    text-align: left;
+    font-weight: bold;
+    margin: 25px 0;
+}
+
+/* ===================================
+   7. SEARCH AND CATEGORY FILTER
+=================================== */
+
 .article-filters {
     display: flex;
     justify-content: center;
@@ -18,10 +221,9 @@
     background-color: white;
     border: 1px solid #dddddd;
     border-radius: 8px;
-    padding: 20px;
+    padding: 25px;
 }
 
-/* Search and category labels */
 .search-section label,
 .filter-section label {
     display: block;
@@ -30,85 +232,161 @@
     margin-bottom: 8px;
 }
 
-/* Search input */
 .search-section input {
     padding: 12px;
-    width: 260px;
+    width: 300px;
     max-width: 100%;
     border: 1px solid #cccccc;
     border-radius: 5px;
     box-sizing: border-box;
+    font-size: 14px;
 }
 
-/* Category dropdown */
 .filter-section select {
     padding: 12px;
-    width: 200px;
+    width: 220px;
     max-width: 100%;
     border: 1px solid #cccccc;
     border-radius: 5px;
+    box-sizing: border-box;
+    font-size: 14px;
 }
 
-/* Article cards layout */
+/* ===================================
+   8. ARTICLE CARDS
+=================================== */
+
 .article-grid {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: 20px;
 }
 
-/* Individual article card */
 .article-card {
     background-color: white;
     border: 1px solid #dddddd;
     border-radius: 8px;
-    padding: 20px;
-    width: 300px;
-    max-width: 100%;
+    padding: 25px;
     box-sizing: border-box;
     text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    box-shadow: 0 3px 8px #00000008;
+}
+
+.article-card:hover {
+    border-color: #9aafc9;
+    box-shadow: 0 4px 12px #00000012;
 }
 
 .article-card h3 {
     color: #17365d;
     margin-top: 20px;
+    margin-bottom: 10px;
+    font-size: 21px;
 }
 
-/* Category label */
+.article-card p {
+    color: #555555;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
 .category-label {
     background-color: #e2e8f0;
     color: #17365d;
-    padding: 6px 10px;
+    padding: 7px 12px;
     border-radius: 5px;
     font-size: 13px;
+    display: inline-block;
 }
 
-/* Main buttons */
+.article-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+}
+
+/* ===================================
+   9. APPLICATION BUTTONS
+=================================== */
+
 .primary-button {
     background-color: #17365d;
     color: white;
-    padding: 10px 18px;
+    padding: 11px 18px;
     border: none;
     border-radius: 5px;
+    font-size: 14px;
 }
 
-/* Clear search and filter */
+.primary-button:hover {
+    background-color: #244c7d;
+}
+
 .clear-button {
     background-color: #64748b;
     color: white;
     padding: 12px 18px;
     border: none;
     border-radius: 5px;
+    font-size: 14px;
 }
 
-/* Article count */
-.article-count {
-    text-align: left;
-    font-weight: bold;
-    margin: 25px 0;
+.clear-button:hover {
+    background-color: #475569;
 }
 
-/* Complete article details */
+.add-button {
+    background-color: #15803d;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 12px 20px;
+    font-size: 15px;
+}
+
+.add-button:hover {
+    background-color: #166534;
+}
+
+.edit-button {
+    background-color: #b45309;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 11px 18px;
+    font-size: 14px;
+}
+
+.edit-button:hover {
+    background-color: #92400e;
+}
+
+/* Delete button for our next development step */
+.delete-button {
+    background-color: #b91c1c;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 11px 18px;
+    font-size: 14px;
+}
+
+.delete-button:hover {
+    background-color: #991b1b;
+}
+
+button:disabled {
+    opacity: 0.6;
+}
+
+/* ===================================
+   10. ARTICLE DETAILS PAGE
+=================================== */
+
 .article-details {
     background-color: white;
     border: 1px solid #dddddd;
@@ -117,38 +395,204 @@
     max-width: 900px;
     margin: 20px auto;
     text-align: left;
+    box-shadow: 0 3px 12px #0000000d;
 }
 
-.article-details h2,
+.article-details h2 {
+    color: #17365d;
+    font-size: 28px;
+    margin-top: 25px;
+}
+
 .article-details h3 {
     color: #17365d;
+    margin-top: 30px;
 }
 
-/* Article description */
+.article-details p {
+    line-height: 1.6;
+}
+
 .article-description {
     line-height: 1.8;
     white-space: pre-wrap;
+    overflow-wrap: break-word;
 }
 
-/* Mobile screen styling */
+/* ===================================
+   11. ADD AND EDIT ARTICLE PAGE
+=================================== */
+
+.management-actions {
+    text-align: right;
+    margin-bottom: 20px;
+}
+
+.article-form-container {
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    max-width: 850px;
+    margin: 25px auto;
+    padding: 30px;
+    text-align: left;
+    box-shadow: 0 3px 12px #0000000d;
+}
+
+.article-form-container h2 {
+    color: #17365d;
+    font-size: 28px;
+    margin-top: 0;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #dddddd;
+}
+
+.article-form h3 {
+    color: #17365d;
+    margin-top: 25px;
+    font-size: 20px;
+}
+
+.article-form label {
+    display: block;
+    font-weight: bold;
+    margin-top: 18px;
+    margin-bottom: 8px;
+    font-size: 15px;
+}
+
+.article-form input,
+.article-form select,
+.article-form textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+    font-size: 15px;
+    background-color: white;
+    color: #333333;
+}
+
+.article-form textarea {
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.optional-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.form-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #dddddd;
+}
+
+/* ===================================
+   12. ERROR AND SUCCESS MESSAGES
+=================================== */
+
+.error-message {
+    color: #b91c1c;
+    background-color: #fee2e2;
+    border: 1px solid #fecaca;
+    padding: 12px;
+    border-radius: 5px;
+    margin: 15px 0;
+}
+
+.success-message {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+    padding: 12px;
+    border-radius: 5px;
+    margin: 15px 0;
+}
+
+/* ===================================
+   13. TABLET RESPONSIVE DESIGN
+=================================== */
+
+@media screen and (max-width: 900px) {
+
+    .article-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .header h1 {
+        font-size: 26px;
+    }
+
+    .main-content {
+        padding: 25px 15px;
+    }
+}
+
+/* ===================================
+   14. MOBILE RESPONSIVE DESIGN
+=================================== */
+
 @media screen and (max-width: 600px) {
+
+    .header {
+        padding: 20px 15px;
+    }
+
+    .header h1 {
+        font-size: 22px;
+    }
+
+    .header p {
+        font-size: 14px;
+    }
+
+    .main-content {
+        padding: 20px 15px;
+    }
+
+    .article-grid {
+        grid-template-columns: 1fr;
+    }
 
     .article-filters {
         flex-direction: column;
         align-items: stretch;
+        padding: 15px;
     }
 
     .search-section input,
     .filter-section select {
         width: 100%;
-        box-sizing: border-box;
     }
 
-    .article-card {
-        width: 100%;
+    .optional-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .article-form-container {
+        padding: 20px;
     }
 
     .article-details {
         padding: 20px;
+    }
+
+    .management-actions {
+        text-align: center;
+    }
+
+    .login-form {
+        padding: 25px;
+    }
+
+    .user-info {
+        gap: 10px;
     }
 }

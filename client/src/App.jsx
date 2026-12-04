@@ -1,208 +1,121 @@
 import { useState, useEffect } from 'react';
-import { apiRequest } from '../api/api';
 
-import SearchBar from './SearchBar';
-import CategoryFilter from './CategoryFilter';
-import ArticleCard from './ArticleCard';
-import ArticleDetails from './ArticleDetails';
+import Header from './components/Header';
+import Footer from './components/Footer';
+import Login from './components/Login';
+import ArticleList from './components/ArticleList';
 
-// Main article browsing component
-function ArticleList() {
+import { apiRequest } from './api/api';
+import './App.css';
 
-    // Store articles and categories
-    const [articles, setArticles] = useState([]);
-    const [categories, setCategories] = useState([]);
+// Main application component
+function App() {
 
-    // Store search and filter values
-    const [search, setSearch] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('');
-
-    // Store the selected article
-    const [selectedArticle, setSelectedArticle] = useState(null);
+    // Store current user information
+    const [user, setUser] = useState(null);
 
     // Store loading and error messages
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [categoryError, setCategoryError] = useState('');
 
-    // Load categories when the component opens
+    // Check the current user session
     useEffect(() => {
 
-        async function loadCategories() {
-
-            try {
-                const data = await apiRequest('/api/categories');
-
-                setCategories(data);
-
-            } catch (error) {
-
-                setCategoryError(error.message);
-            }
-        }
-
-        loadCategories();
-
-    }, []);
-
-    // Load articles whenever search or category changes
-    useEffect(() => {
-
-        let active = true;
-
-        async function loadArticles() {
-
-            setLoading(true);
-            setError('');
+        async function checkSession() {
 
             try {
 
-                // Create the search and filter API URL
-                const url =
-                    '/api/articles?search=' +
-                    encodeURIComponent(search) +
-                    '&category_id=' +
-                    encodeURIComponent(selectedCategory);
+                const data = await apiRequest('/api/me');
 
-                // Retrieve matching articles
-                const data = await apiRequest(url);
-
-                if (active) {
-                    setArticles(data);
-                }
+                setUser(data.user);
 
             } catch (error) {
 
-                if (active) {
-                    setError(error.message);
-                }
+                setError(error.message);
 
             } finally {
 
-                if (active) {
-                    setLoading(false);
-                }
+                setLoading(false);
             }
         }
 
-        loadArticles();
+        checkSession();
 
-        // Ignore old requests when the search changes
-        return () => {
-            active = false;
-        };
+    }, []);
 
-    }, [search, selectedCategory]);
+    // Handle successful login
+    function handleLogin(loggedInUser) {
 
-    // Open the selected article
-    function handleView(articleId) {
-        setSelectedArticle(articleId);
+        setUser(loggedInUser);
+        setError('');
     }
 
-    // Return to the article list
-    function handleBack() {
-        setSelectedArticle(null);
-    }
+    // Handle user logout
+    async function handleLogout() {
 
-    // Clear search and category filters
-    function handleClear() {
-        setSearch('');
-        setSelectedCategory('');
+        try {
+
+            await apiRequest('/api/logout', {
+                method: 'POST'
+            });
+
+            setUser(null);
+            setError('');
+
+        } catch (error) {
+
+            setError(error.message);
+        }
     }
 
     return (
-        <div className="article-section">
+        <div className="app">
 
-            {selectedArticle !== null ? (
+            <Header
+                user={user}
+                onLogout={handleLogout}
+            />
 
-                <ArticleDetails
-                    key={selectedArticle}
-                    articleId={selectedArticle}
-                    onBack={handleBack}
-                />
+            <main className="main-content">
 
-            ) : (
+                {error && (
+                    <p className="error-message">{error}</p>
+                )}
 
-                <div>
+                {loading ? (
 
-                    <h2>Browse Educational Articles</h2>
+                    <p>Loading application...</p>
 
-                    <div className="article-filters">
+                ) : !user ? (
 
-                        <SearchBar
-                            search={search}
-                            onSearchChange={setSearch}
+                    <Login onLogin={handleLogin} />
+
+                ) : (
+
+                    <div>
+
+                        <h2>Welcome, {user.username}</h2>
+
+                        <p>
+                            You are logged in as {user.role}.
+                        </p>
+
+                        {/* Display articles with user permissions */}
+                        <ArticleList
+                            key={user.user_id}
+                            user={user}
                         />
-
-                        <CategoryFilter
-                            categories={categories}
-                            selectedCategory={selectedCategory}
-                            onCategoryChange={setSelectedCategory}
-                        />
-
-                        <button
-                            className="clear-button"
-                            onClick={handleClear}
-                        >
-                            Clear Filters
-                        </button>
 
                     </div>
 
-                    {categoryError && (
-                        <p className="error-message">
-                            {categoryError}
-                        </p>
-                    )}
+                )}
 
-                    {error && (
-                        <p className="error-message">{error}</p>
-                    )}
+            </main>
 
-                    {loading ? (
-
-                        <p>Loading articles...</p>
-
-                    ) : !error && (
-
-                        <div>
-
-                            <p className="article-count">
-                                Total Articles: {articles.length}
-                            </p>
-
-                            {articles.length === 0 ? (
-
-                                <p>No matching articles found.</p>
-
-                            ) : (
-
-                                <div className="article-grid">
-
-                                    {articles.map((article) => (
-
-                                        <ArticleCard
-                                            key={article.article_id}
-                                            article={article}
-                                            onView={handleView}
-                                        />
-
-                                    ))}
-
-                                </div>
-
-                            )}
-
-                        </div>
-
-                    )}
-
-                </div>
-
-            )}
+            <Footer />
 
         </div>
     );
 }
 
-export default ArticleList;
+export default App;
