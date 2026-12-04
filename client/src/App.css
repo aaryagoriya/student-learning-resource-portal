@@ -596,3 +596,48 @@ button:disabled {
         gap: 10px;
     }
 }
+/* Delete confirmation section */
+.delete-container {
+    display: flex;
+    justify-content: center;
+    margin: 40px 0;
+}
+
+/* Delete confirmation card */
+.delete-confirmation {
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    padding: 30px;
+    width: 450px;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+/* Delete confirmation heading */
+.delete-confirmation h2 {
+    color: #b91c1c;
+    margin-top: 0;
+}
+
+.delete-confirmation h3 {
+    color: #17365d;
+}
+
+/* Delete warning message */
+.delete-warning {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    padding: 12px;
+    border-radius: 5px;
+}
+
+/* Confirmation buttons */
+.confirmation-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 25px;
+}

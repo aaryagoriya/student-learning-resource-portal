@@ -1,9 +1,19 @@
 // Display a single article
-function ArticleCard({ article, onView, onEdit, user }) {
+function ArticleCard({
+    article,
+    onView,
+    onEdit,
+    onDelete,
+    user
+}) {
 
-    // Check whether the user can edit articles
+    // Tutor and Administrator can edit
     const canEdit =
         user.role === 'Tutor' ||
+        user.role === 'Administrator';
+
+    // Only Administrator can delete
+    const canDelete =
         user.role === 'Administrator';
 
     return (
@@ -28,7 +38,7 @@ function ArticleCard({ article, onView, onEdit, user }) {
                     View Article
                 </button>
 
-                {/* Only tutors and administrators can edit */}
+                {/* Edit permission */}
                 {canEdit && (
 
                     <button
@@ -36,6 +46,18 @@ function ArticleCard({ article, onView, onEdit, user }) {
                         onClick={() => onEdit(article.article_id)}
                     >
                         Edit
+                    </button>
+
+                )}
+
+                {/* Delete permission */}
+                {canDelete && (
+
+                    <button
+                        className="delete-button"
+                        onClick={() => onDelete(article)}
+                    >
+                        Delete
                     </button>
 
                 )}

@@ -6,6 +6,7 @@ import CategoryFilter from './CategoryFilter';
 import ArticleCard from './ArticleCard';
 import ArticleDetails from './ArticleDetails';
 import ArticleForm from './ArticleForm';
+import DeleteConfirmation from './DeleteConfirmation';
 
 // Main article browsing component
 function ArticleList({ user }) {
@@ -25,7 +26,14 @@ function ArticleList({ user }) {
     const [showForm, setShowForm] = useState(false);
     const [editingArticle, setEditingArticle] = useState(null);
 
-    // Reload articles after saving
+    // Store the article selected for deletion
+    const [deletingArticle, setDeletingArticle] = useState(null);
+
+    // Store deletion status and error
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
+
+    // Reload articles after saving or deleting
     const [refresh, setRefresh] = useState(0);
 
     // Loading and messages
@@ -34,10 +42,13 @@ function ArticleList({ user }) {
     const [categoryError, setCategoryError] = useState('');
     const [success, setSuccess] = useState('');
 
-    // Check user permissions
+    // Tutor and Administrator can add and edit
     const canEdit =
         user.role === 'Tutor' ||
         user.role === 'Administrator';
+
+    // Only Administrator can delete
+    const canDelete = user.role === 'Administrator';
 
     // Load categories
     useEffect(() => {
@@ -108,16 +119,19 @@ function ArticleList({ user }) {
 
     // View an article
     function handleView(articleId) {
+
         setSelectedArticle(articleId);
     }
 
     // Return to article list
     function handleBack() {
+
         setSelectedArticle(null);
     }
 
     // Clear search and category filters
     function handleClear() {
+
         setSearch('');
         setSelectedCategory('');
     }
@@ -159,11 +173,84 @@ function ArticleList({ user }) {
         setEditingArticle(null);
     }
 
+    // Open the delete confirmation component
+    function handleDelete(article) {
+
+        // Check whether the user can delete
+        if (!canDelete) {
+            return;
+        }
+
+        setDeletingArticle(article);
+        setDeleteError('');
+        setSuccess('');
+    }
+
+    // Cancel article deletion
+    function handleCancelDelete() {
+
+        setDeletingArticle(null);
+        setDeleteError('');
+    }
+
+    // Delete the selected article
+    async function handleConfirmDelete() {
+
+        // Check permission and selected article
+        if (!canDelete || !deletingArticle || deleting) {
+            return;
+        }
+
+        setDeleting(true);
+        setDeleteError('');
+
+        try {
+
+            // Send DELETE request to the backend
+            const data = await apiRequest(
+                '/api/articles/' + deletingArticle.article_id,
+                {
+                    method: 'DELETE'
+                }
+            );
+
+            // Close the confirmation component
+            setDeletingArticle(null);
+
+            // Display success message
+            setSuccess(data.message);
+
+            // Reload articles from the database
+            setRefresh(previous => previous + 1);
+
+        } catch (error) {
+
+            // Display deletion error
+            setDeleteError(error.message);
+
+        } finally {
+
+            setDeleting(false);
+        }
+    }
+
     return (
         <div className="article-section">
 
-            {showForm && canEdit ? (
+            {/* Display delete confirmation */}
+            {deletingArticle !== null && canDelete ? (
 
+                <DeleteConfirmation
+                    article={deletingArticle}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={handleCancelDelete}
+                    deleting={deleting}
+                    error={deleteError}
+                />
+
+            ) : showForm && canEdit ? (
+
+                /* Display Add or Edit form */
                 <ArticleForm
                     key={editingArticle ?? 'new'}
                     articleId={editingArticle}
@@ -173,6 +260,7 @@ function ArticleList({ user }) {
 
             ) : selectedArticle !== null ? (
 
+                /* Display complete article details */
                 <ArticleDetails
                     key={selectedArticle}
                     articleId={selectedArticle}
@@ -210,6 +298,7 @@ function ArticleList({ user }) {
 
                     )}
 
+                    {/* Search and category filters */}
                     <div className="article-filters">
 
                         <SearchBar
@@ -232,18 +321,21 @@ function ArticleList({ user }) {
 
                     </div>
 
+                    {/* Display category errors */}
                     {categoryError && (
                         <p className="error-message">
                             {categoryError}
                         </p>
                     )}
 
+                    {/* Display article errors */}
                     {error && (
                         <p className="error-message">
                             {error}
                         </p>
                     )}
 
+                    {/* Display loading message */}
                     {loading ? (
 
                         <p>Loading articles...</p>
@@ -264,6 +356,7 @@ function ArticleList({ user }) {
 
                                 <div className="article-grid">
 
+                                    {/* Display all matching articles */}
                                     {articles.map(article => (
 
                                         <ArticleCard
@@ -272,6 +365,7 @@ function ArticleList({ user }) {
                                             user={user}
                                             onView={handleView}
                                             onEdit={handleEdit}
+                                            onDelete={handleDelete}
                                         />
 
                                     ))}
