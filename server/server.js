@@ -217,11 +217,23 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
-// Display all educational articles
+// Display, search and filter educational articles
 app.get('/api/articles', requireAction('browse'), async (req, res) => {
     try {
-        // Retrieve articles with category and article type names
-        const [rows] = await pool.query(`
+        // Get search and category values from the request
+        const search = req.query.search || '';
+        const categoryId = req.query.category_id || '';
+
+        // Validate the filter values
+        if (typeof search !== 'string' ||
+            typeof categoryId !== 'string') {
+            return res.status(400).json({
+                message: 'Invalid search or category'
+            });
+        }
+
+        // Main query to retrieve articles
+        let sql = `
             SELECT articles.article_id,
                    articles.title,
                    articles.category_id,
@@ -233,10 +245,39 @@ app.get('/api/articles', requireAction('browse'), async (req, res) => {
             ON articles.category_id = categories.category_id
             JOIN article_types
             ON articles.article_type_id = article_types.article_type_id
-            ORDER BY articles.article_id
-        `);
+            WHERE 1 = 1
+        `;
 
-        // Return the articles to the application
+        const values = [];
+
+        // Search articles by title
+        if (search.trim() !== '') {
+            sql += ' AND articles.title LIKE ?';
+            values.push('%' + search.trim() + '%');
+        }
+
+        // Filter articles by category
+        if (categoryId !== '') {
+
+            const id = Number(categoryId);
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    message: 'Invalid category ID'
+                });
+            }
+
+            sql += ' AND articles.category_id = ?';
+            values.push(id);
+        }
+
+        // Sort articles by ID
+        sql += ' ORDER BY articles.article_id';
+
+        // Execute the query
+        const [rows] = await pool.execute(sql, values);
+
+        // Return matching articles
         res.json(rows);
 
     } catch (error) {
@@ -286,6 +327,317 @@ app.delete('/api/articles/:id', requireAction('delete'), async (req, res) => {
         });
     }
 });
+// Display complete details of a selected article
+app.get('/api/articles/:id', requireAction('view'), async (req, res) => {
+    try {
+        // Get the article ID
+        const articleId = Number(req.params.id);
+
+        // Validate the article ID
+        if (!Number.isInteger(articleId) || articleId <= 0) {
+            return res.status(400).json({
+                message: 'Invalid article ID'
+            });
+        }
+
+        // Retrieve article details
+        const [rows] = await pool.execute(`
+            SELECT articles.*,
+                   categories.category_name,
+                   article_types.type_name
+            FROM articles
+            JOIN categories
+            ON articles.category_id = categories.category_id
+            JOIN article_types
+            ON articles.article_type_id = article_types.article_type_id
+            WHERE articles.article_id = ?
+        `, [articleId]);
+
+        // Check whether the article exists
+        if (rows.length === 0) {
+            return res.status(404).json({
+                message: 'Article not found'
+            });
+        }
+
+        // Return the selected article
+        res.json(rows[0]);
+
+    } catch (error) {
+        console.log(error.message);
+
+        res.status(500).json({
+            message: 'Unable to retrieve article details'
+        });
+    }
+});
+// Retrieve all article categories
+app.get('/api/categories', requireLogin, async (req, res) => {
+    try {
+        const [rows] = await pool.query(`
+            SELECT category_id, category_name
+            FROM categories
+            ORDER BY category_id
+        `);
+
+        res.json(rows);
+
+    } catch (error) {
+        console.log(error.message);
+
+        res.status(500).json({
+            message: 'Unable to retrieve categories'
+        });
+    }
+});
+// Retrieve all article types
+app.get('/api/article-types', requireLogin, async (req, res) => {
+    try {
+        const [rows] = await pool.query(`
+            SELECT article_type_id, type_name
+            FROM article_types
+            ORDER BY article_type_id
+        `);
+
+        res.json(rows);
+
+    } catch (error) {
+        console.log(error.message);
+
+        res.status(500).json({
+            message: 'Unable to retrieve article types'
+        });
+    }
+});
+
+// Validate article information before saving it
+function validateArticle(body) {
+    const categoryId = Number(body.category_id);
+    const articleTypeId = Number(body.article_type_id);
+
+    // Check category and article type
+    if (!Number.isInteger(categoryId) || categoryId <= 0 ||
+        !Number.isInteger(articleTypeId) || articleTypeId <= 0) {
+        return {
+            error: 'Category and article type are required'
+        };
+    }
+
+    // Check required article title
+    if (typeof body.title !== 'string' ||
+        body.title.trim() === '' ||
+        body.title.trim().length > 255) {
+        return {
+            error: 'A valid article title is required'
+        };
+    }
+
+    // Check required article description
+    if (typeof body.about !== 'string' ||
+        body.about.trim() === '') {
+        return {
+            error: 'Article description is required'
+        };
+    }
+
+    // Optional fields and their maximum lengths
+    const optionalFields = {
+        born: 50,
+        died: 50,
+        nationality: 100,
+        known_for: 255,
+        notable_work: 65535,
+        year: 50,
+        medium: 150,
+        dimensions: 100,
+        location: 255,
+        designed_by: 150,
+        developer: 150
+    };
+
+    const optionalValues = [];
+
+    // Check each optional field
+    for (const [field, maxLength] of Object.entries(optionalFields)) {
+        const value = body[field];
+
+        // Store empty optional fields as NULL
+        if (value === undefined || value === null || value === '') {
+            optionalValues.push(null);
+        } else {
+            // Check the field value and length
+            if (typeof value !== 'string' || value.length > maxLength) {
+                return {
+                    error: 'Invalid value for ' + field
+                };
+            }
+
+            optionalValues.push(value.trim() || null);
+        }
+    }
+
+    // Return validated article values in SQL column order
+    return {
+        values: [
+            categoryId,
+            articleTypeId,
+            body.title.trim(),
+            body.about.trim(),
+            ...optionalValues
+        ]
+    };
+}
+
+// Create an article - Tutor and Administrator only
+app.post('/api/articles', requireAction('add'), async (req, res) => {
+    try {
+        // Validate article information
+        const article = validateArticle(req.body || {});
+
+        if (article.error) {
+            return res.status(400).json({
+                message: article.error
+            });
+        }
+
+        // Use the logged-in user's ID as the article creator
+        const createdBy = req.session.user.user_id;
+
+        // Insert the new article using a parameterised query
+        const [result] = await pool.execute(`
+            INSERT INTO articles (
+                category_id,
+                article_type_id,
+                title,
+                about,
+                born,
+                died,
+                nationality,
+                known_for,
+                notable_work,
+                year,
+                medium,
+                dimensions,
+                location,
+                designed_by,
+                developer,
+                created_by
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [...article.values, createdBy]);
+
+        // Return the newly created article ID
+        res.status(201).json({
+            message: 'Article created successfully',
+            article_id: result.insertId
+        });
+
+    } catch (error) {
+        console.log(error.message);
+
+        // Handle invalid foreign keys
+        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+            return res.status(400).json({
+                message: 'Invalid category, article type or user'
+            });
+        }
+
+        if (error.code === 'ER_DATA_TOO_LONG') {
+            return res.status(400).json({
+                message: 'Article information is too long'
+            });
+        }
+
+        res.status(500).json({
+            message: 'Unable to create article'
+        });
+    }
+});
+
+// Update an article - Tutor and Administrator only
+app.put('/api/articles/:id', requireAction('edit'), async (req, res) => {
+    try {
+        // Get the selected article ID
+        const articleId = Number(req.params.id);
+
+        // Validate article ID
+        if (!Number.isInteger(articleId) || articleId <= 0) {
+            return res.status(400).json({
+                message: 'Invalid article ID'
+            });
+        }
+
+        // Validate the updated article information
+        const article = validateArticle(req.body || {});
+
+        if (article.error) {
+            return res.status(400).json({
+                message: article.error
+            });
+        }
+
+        // Update the article without changing its original creator
+        const [result] = await pool.execute(`
+            UPDATE articles
+            SET category_id = ?,
+                article_type_id = ?,
+                title = ?,
+                about = ?,
+                born = ?,
+                died = ?,
+                nationality = ?,
+                known_for = ?,
+                notable_work = ?,
+                year = ?,
+                medium = ?,
+                dimensions = ?,
+                location = ?,
+                designed_by = ?,
+                developer = ?
+            WHERE article_id = ?
+        `, [...article.values, articleId]);
+
+        // Check whether the article exists if no rows were affected
+        if (result.affectedRows === 0) {
+            const [rows] = await pool.execute(
+                'SELECT article_id FROM articles WHERE article_id = ?',
+                [articleId]
+            );
+
+            if (rows.length === 0) {
+                return res.status(404).json({
+                    message: 'Article not found'
+                });
+            }
+        }
+
+        // Return success message
+        res.json({
+            message: 'Article updated successfully'
+        });
+
+    } catch (error) {
+        console.log(error.message);
+
+        // Handle invalid foreign keys
+        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+            return res.status(400).json({
+                message: 'Invalid category or article type'
+            });
+        }
+
+        if (error.code === 'ER_DATA_TOO_LONG') {
+            return res.status(400).json({
+                message: 'Article information is too long'
+            });
+        }
+
+        res.status(500).json({
+            message: 'Unable to update article'
+        });
+    }
+});
+
 // Start the Express server
 app.listen(PORT, 'localhost', () => {
     console.log(`Server running on http://localhost:${PORT}`);
