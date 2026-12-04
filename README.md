@@ -44,12 +44,6 @@ Administrators can add, update and delete articles.
 - article_types
 - articles
 
-## Current Progress
-
-Iteration 1: Approved design with ERD added.
-Iteration 2: Database developed; verification and evidence ongoing.
-Iteration 3: Planned.
-Iteration 4: Planned.
 
 ## Database Setup
 
